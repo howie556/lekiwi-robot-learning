@@ -1,0 +1,44 @@
+# Python / environments
+__pycache__/
+*.py[cod]
+.venv*/
+venv/
+env/
+.ipynb_checkpoints/
+
+# Secrets and local config
+.env
+.env.*
+*.key
+*.pem
+*credentials*
+.vscode/
+.idea/
+
+# Training outputs, datasets, caches (kept locally, not published)
+runs/
+outputs/
+cache/
+temp/
+data/
+datasets/
+*.jsonl
+*.npz
+*.pkl
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.lock
+*.sqlite*
+MUJOCO_LOG.TXT
+_p*.html
+_p*.pdf
+
+# Archives: only the small published residual policy is tracked
+*.zip
+!weights/residual_ppo_C.zip
+
+# OS
+Thumbs.db
+.DS_Store

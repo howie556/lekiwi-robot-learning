@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Extra Credit Report: Real-Robot Cube Stacking with ACT, Gated IK Skills and Selective Residual PPO</title>
+<style>
+@page { size: Letter; margin: 0.75in 0.625in 0.85in 0.625in; }
+* { box-sizing: border-box; }
+body { font-family: "Times New Roman", Times, serif; font-size: 9.2pt; line-height: 1.13; color: #000; margin: 0; }
+h1 { font-size: 21pt; font-weight: normal; text-align: center; margin: 0 0 6pt; line-height: 1.12; }
+.authors { text-align: center; font-size: 10.5pt; margin-bottom: 2pt; }
+.affil { text-align: center; font-size: 9pt; font-style: italic; margin-bottom: 10pt; }
+.cols { column-count: 2; column-gap: 0.22in; text-align: justify; hyphens: auto; }
+.abstract { font-weight: bold; font-size: 9pt; }
+.abstract i { font-weight: bold; }
+.kw { font-size: 9pt; font-weight: bold; margin-bottom: 6pt; }
+h2 { font-size: 9.6pt; font-weight: normal; font-variant: small-caps; text-align: center; margin: 8pt 0 3pt; letter-spacing: .2pt; break-after: avoid; }
+h3 { font-size: 9.6pt; font-style: italic; font-weight: normal; margin: 5pt 0 2pt; break-after: avoid; }
+p { margin: 0 0 3pt; text-indent: 1em; }
+p.ni { text-indent: 0; }
+figure { margin: 4pt 0 6pt; break-inside: avoid; }
+figure img { width: 100%; display: block; }
+figcaption { font-size: 8pt; margin-top: 2pt; text-align: justify; }
+.wide { margin: 0 0 8pt; }
+.page { break-after: page; }
+.page:last-child { break-after: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 7.8pt; margin: 2pt 0 2pt; }
+th, td { padding: 1.2pt 3pt; text-align: center; }
+thead tr { border-top: 1pt solid #000; border-bottom: .6pt solid #000; }
+tbody tr:last-child { border-bottom: 1pt solid #000; }
+td.l, th.l { text-align: left; }
+.tcap { font-size: 8pt; text-align: center; font-variant: small-caps; margin: 6pt 0 2pt; break-after: avoid; }
+.tab { break-inside: avoid; }
+.eq { text-align: center; margin: 3pt 0; font-style: italic; }
+ol.ref { font-size: 7.8pt; padding-left: 16pt; margin: 0; }
+ol.ref li { margin-bottom: 1.5pt; }
+ul { margin: 0 0 3pt; padding-left: 14pt; }
+li { margin-bottom: 1pt; }
+b.hl { font-weight: bold; }
+.note { font-size: 8pt; }
+</style></head><body>
+
+<div class="page">
+<h1>Learning to Stack Cubes on a Real SO-101 Arm:<br>ACT with Gated IK Skills, Wrist Visual Servoing,<br>and a Selective Residual PPO</h1>
+<div class="authors">Haowen Zheng (郑皓文)</div>
+<div class="affil">Tandon School of Engineering, New York University &mdash; ROB-GY 6003 Extra Credit Project, December 2026</div>
+
+<div class="cols">
+<p class="ni abstract"><i>Abstract</i>&mdash;We build a two-cube stacking system for a low-cost SO-101 arm on a LeKiwi mobile base, working alone with new data, new algorithms and new models. A goal-conditioned Action Chunking Transformer (ACT) is trained on 71 new real teleoperated episodes and 198 scripted simulation demonstrations. It is combined with phase-gated inverse-kinematics (IK) skills and a wrist-camera visual servo. Sixteen logged real trials, each changing one module, took the system from no contact to two real stacks (trials 14 and 15). We then add a <i>selective residual PPO</i> that shifts the IK grasp or place target in a 40-step hover window, using a wrist ArUco offset as its extra observation. On 150 held-out simulated scenes, the residual raises full-stack success from 39.3% (ACT+IK) to 60.7% (paired McNemar <i>p</i> = 3.3&times;10<sup>&minus;6</sup>). ACT alone reaches 2.0%; a hand-tuned expert reaches 70.7%. The residual-PPO gain is a simulation result. It has not been verified on the real robot.</p>
+<p class="ni kw"><i>Index Terms</i>&mdash;imitation learning, ACT, residual reinforcement learning, inverse kinematics, visual servoing, SO-101.</p>
+
+<h2>I. Introduction</h2>
+<p>Stacking a 30 mm cube on another needs millimetre accuracy at two moments: the grasp and the release. A low-cost arm with backlash, deadband and camera bias makes both hard. Pure imitation learning reproduces the coarse motion well but drifts at exactly these moments. Pure scripted control is accurate only when its geometric estimates are. We therefore keep a learned policy for the coarse motion. We add precise but narrow modules only where the task needs them, and we let reinforcement learning (RL) correct only inside those windows.</p>
+<p>This project was done alone on a real robot. Its contributions are:</p>
+<ul>
+<li><b>New data:</b> 51 leader&ndash;follower teleoperated stacking episodes, 30 incremental and release/retreat episodes, and 7 shadow-teleoperation runs. It also includes 16 fully logged autonomous real trials (about 14 k frames with front and wrist images, encoders and commands).</li>
+<li><b>New algorithms:</b> a goal-conditioned ACT with phase-gated IK skills; a measure&ndash;correct&ndash;settle wrist visual servo; encoder-based empty-grasp detection with regrasp; a slow open-loop retreat; and a selective residual PPO acting on IK targets.</li>
+<li><b>New models and experiments:</b> the ACT-GC model, the residual PPO policy, a real-trial ablation sequence, and a paired four-arm simulation study on held-out scenes.</li>
+</ul>
+
+<h2>II. System and Data</h2>
+<p><b>Hardware.</b> The 5-DOF SO-101 arm plus gripper sits on a LeKiwi base with locked wheels. It is driven by ST3215 serial servos. A front RGB camera and a wrist RGB camera observe two 30 mm cubes with ArUco markers on every face (Fig. 3). A detector locks both cube positions from the front image at <i>t</i> = 0. The left cube is the source and the right cube is the target. A safety layer clips every joint command to 60&deg;/s (gripper 75%/s) and enforces joint limits. It aborts if the base wheels move, and serializes access to the serial ports and the GPU with file locks.</p>
+<p><b>Data.</b> Table I lists the data collected for this project. The 51 teleoperated episodes have a frozen train/validation/test split, which we never altered. The real-to-sim MuJoCo model was calibrated from these recordings: per-joint offsets, gripper scale, jaw friction, camera poses, a 13-step actuation latency and a 0.5 speed scale. That calibrated model hosts all simulation experiments.</p>
+<div class="tab"><div class="tcap">Table I<br>New data collected or generated in this project</div>
+<table><thead><tr><th class="l">Set</th><th>Episodes</th><th class="l">Use</th></tr></thead><tbody>
+<tr><td class="l">Real teleop stacking (Dec 15)</td><td>51</td><td class="l">ACT training (41 train), calibration</td></tr>
+<tr><td class="l">Real incremental + release/retreat</td><td>30</td><td class="l">ACT training</td></tr>
+<tr><td class="l">Real shadow teleop (Dec 16)</td><td>7</td><td class="l">IK/grasp error analysis</td></tr>
+<tr><td class="l">Real autonomous trials, logged</td><td>16</td><td class="l">debugging, sensor model fit</td></tr>
+<tr><td class="l">Sim V8 expert demos</td><td>198</td><td class="l">ACT training (45% of batches)</td></tr>
+</tbody></table></div>
+
+</div>
+<figure class="wide" style="margin:6pt 0 0"><img src="figs/fig1_system.png"><figcaption>Fig. 1. Control architecture. ACT produces 50-step joint action chunks. A phase gate hands precise sub-tasks to IK skills. The residual PPO only offsets the IK target, and only during the hover window. All commands pass the safety layer.</figcaption></figure>
+</div>
+<div class="page"><figure class="wide"><img src="figs/fig2_kinematics.png"><figcaption>Fig. 2. (a) SO-101 kinematic chain reconstructed by FK from the encoders logged in real trial 14, at three key frames. Circles are joints &theta;<sub>1</sub>&ndash;&theta;<sub>5</sub>; diamonds are the grasp centre. The DLS update is inset. (b) Top view of the measured end-effector path, coloured by phase. Dashed squares are the cube positions locked at <i>t</i> = 0.</figcaption></figure>
+<div class="cols">
+<h2>III. Method</h2>
+
+<h3>A. Goal-conditioned ACT</h3>
+<p>ACT [1] encodes the two RGB images (ResNet backbone) and the six joint positions with a transformer. It predicts a chunk of 50 future joint targets. We condition it on the target cube position <i>relative</i> to the source cube at <i>t</i> = 0 (ACT-GC). This conditioning removed a failure mode we saw on the real robot, where the arm drifted toward whichever cube was more salient (trial 2). The model was fine-tuned for 4000 steps (batch 8, lr 2&times;10<sup>&minus;5</sup>) from an auxiliary-loss ACT. Batches mixed real and simulated episodes, with simulation at 45% of each batch. Labels and statistics were normalized only from the training split.</p>
+
+<h3>B. Kinematics and Damped-Least-Squares IK</h3>
+<p>Forward kinematics <i>p</i>(<i>q</i>) maps the five arm joints (pan, shoulder lift, elbow flex, wrist flex, wrist roll) to the grasp centre. It uses the calibrated MuJoCo model with nominal encoder offsets, so the same function runs on the real robot. The IK solves for the first four joints, with the tool axis pointing down. It concatenates the position error with a weighted orientation error:</p>
+<div class="eq">e = [ p* &minus; p(q) ; w ( &#7825;* &minus; &#7825;(q) ) ],&nbsp;&nbsp; &Delta;q = J<sup>T</sup>(JJ<sup>T</sup> + &lambda;I)<sup>&minus;1</sup> e,</div>
+<p class="ni">Here <i>w</i> = 0.04 m and &lambda; = 10<sup>&minus;4</sup>. <i>J</i> is the 6&times;4 finite-difference Jacobian. Each step is clipped to 5&deg; and to the joint limits, for up to 120 iterations. Wrist roll is set separately from the measured cube yaw and wrapped into &plusmn;90&deg;. A small <i>w</i> lets the tool tilt near the reach limit (Fig. 2a).</p>
+
+<h3>C. Phase-gated Skills</h3>
+<p>A phase gate tracks approach &rarr; grasp &rarr; lift &rarr; carry &rarr; place &rarr; release &rarr; retreat. ACT controls approach and carry. Near the source cube, the <b>grasp skill</b> takes over the horizontal position: it aligns above the cube, hovers for a 40-step dwell, descends to 22 mm, and closes the jaw. The real-robot version adds a <b>wrist visual servo</b>. It measures the marker in the wrist image, applies one correction (roll first, then <i>xy</i>, capped at 40 mm), and waits for the servos to settle before measuring again. This measure&ndash;correct&ndash;settle loop replaced a continuous servo that oscillated on the real arm because of latency and deadband (trial 11). An <b>empty grasp</b> is detected when the gripper encoder closes past the cube width, which triggers a regrasp. The <b>place skill</b> aligns over the target, dwells, descends and opens. The <b>retreat</b> first rises open-loop at 1 mm/frame for 30 mm, so it does not drag the released cube (trial 13).</p>
+
+<h3>D. Selective Residual PPO</h3>
+<p>Residual RL [4], [5] learns a correction on top of a base controller. Our first attempts applied PPO [2] residuals to the joint actions in the place phases, or to the IK target during travel. Neither beat the base on development scenes, and adding the grasp phases broke the retreat (Table III). Our diagnosis was that these residuals saw no information the base lacked, so their optimal output was near zero. The final design changes three things:</p>
+<ul>
+<li><b>Action:</b> a 2-D offset of the IK grasp or place target, at most 17 mm per axis for grasp and 20 mm for place. Height, gripper and timing stay with the base.</li>
+<li><b>Gate:</b> the residual is active only inside the hover window, so the arm is stationary when it acts. It writes on 5.3% of all control steps.</li>
+<li><b>Observation:</b> base state plus a wrist ArUco offset. The offset is the median of at least two visible measurements over the last 10 frames. Its noise, occlusion probability and image-to-metric map were fitted on the real wrist logs from trial 12.</li>
+</ul>
+<p>The policy was trained in a one-step surrogate environment with noise and execution-gain perturbation. The reward is the decrease in squared alignment error minus an action cost. A checkpoint at 16,384 steps was selected on synthetic validation error. It was then evaluated without change in the full MuJoCo task.</p>
+
+</div></div>
+<div class="page"><figure class="wide"><img src="figs/fig3_real_frames.png"><figcaption>Fig. 3. Real trial 14, the first real stack: front camera (top) and wrist camera (bottom) at six phases. The wrist view shows the ArUco offsets used by the servo and, in simulation, by the residual PPO.</figcaption></figure>
+<figure class="wide"><img src="figs/fig5_real_trials.png"><figcaption>Fig. 5. Furthest stage reached in each logged real trial, with the observed failure. Each trial changed one module (start pose, goal conditioning, grasp height, wrist servo, regrasp, place servo, retreat) in response to the previous failure.</figcaption></figure>
+<div class="cols">
+<h2>IV. Real-Robot Experiments</h2>
+<p>All 16 real trials ran on December 16 with the autonomous pipeline and full logging (Fig. 5). Each trial changed one module in response to the previous failure. Trials 1&ndash;2 fixed the start pose and the goal conditioning. Trials 3&ndash;4 tuned the grasp height between hitting the cube top and hitting the floor. Trial 5 introduced the wrist servo. Trial 8 completed the first full grasp&ndash;carry&ndash;place sequence, but the cube slipped off. Trials 9&ndash;11 exposed empty grasps on rotated cubes, which led to the roll servo, the regrasp logic and the measure&ndash;correct&ndash;settle loop. Trial 13 placed the cube on the target but dragged it off during the retreat. Trial 14 produced the first real stack (Figs. 3&ndash;4). Its commanded and measured joints track closely; the gripper holds at 15% against a commanded 11% while it carries the cube.</p>
+<p>The retreat in trial 14 stalled: its 0.5 mm/frame goal step was below the servo deadband, so the arm never rose. Trial 15 stacked again: its first close was empty, the gripper encoder detected it, and the automatic regrasp succeeded. In both stacks the top cube is visibly rotated, about 30&deg; in trial 14 (estimated from video). Trial 15b first tested the residual on the real arm. It grasped and placed the cube, but the wrist camera did not see the target during the roll step, and the run ended with a serial write timeout. We therefore report two real stacks in 16 development trials, not a real success rate.</p>
+<figure><img src="figs/fig4_real_timeseries.png"><figcaption>Fig. 4. Real trial 14 logs. Top: end-effector position. Middle: commanded vs. measured shoulder lift. Bottom: gripper. The flat <i>z</i> after release is the stalled retreat.</figcaption></figure>
+
+</div></div>
+<div class="page"><figure class="wide"><img src="figs/fig6_sim_results.png"><figcaption>Fig. 6. (a) Fraction of the 150 held-out scenes in which each stage was reached. (b) Full-stack success with Wilson 95% intervals. All arms share scenes and the same ACT weights.</figcaption></figure>
+<div class="cols">
+<h2>V. Simulation Evaluation of the Residual</h2>
+<p><b>Protocol.</b> Four arms run on identical scenes: the same initial poses, randomized physics and noise seeds. (A) ACT-GC alone. (B) ACT-GC + IK skills, with an approach guard and a 40-step dwell. (C) B + selective residual PPO, with the same IK. (D) the V8 scripted expert, as a reference. All runs use real timing (13-step latency, 0.5 speed) and the calibrated adaptations. A success requires a horizontal error under 12 mm and a vertical error under 4 mm, uprightness above 0.97, and a retreat of more than 40 mm after release. The target must not tip or move more than 40 mm, and the stack must stay stable for 30 frames. Each episode is capped at 900 steps. All tuning and model selection used development seeds. The ACT version was chosen on 80 development scenes before the 150 held-out scenes were run once.</p>
+<div class="tab"><div class="tcap">Table II<br>Held-out simulation, n = 150 scenes per arm (stage = ever reached)</div>
+<table><thead><tr><th class="l">Arm</th><th>Grasp</th><th>Lift</th><th>Place</th><th>Release</th><th>Success</th><th>Drop</th><th>Knock</th></tr></thead><tbody>
+<tr><td class="l">A ACT</td><td>66.0</td><td>46.7</td><td>6.7</td><td>4.0</td><td>2.0</td><td>21.3</td><td>22.0</td></tr>
+<tr><td class="l">B ACT+IK</td><td>97.3</td><td>87.3</td><td>44.0</td><td>39.3</td><td>39.3</td><td>22.7</td><td>13.3</td></tr>
+<tr><td class="l"><b>C B+PPO</b></td><td>96.0</td><td>88.0</td><td>63.3</td><td>61.3</td><td><b>60.7</b></td><td><b>9.3</b></td><td>16.7</td></tr>
+<tr><td class="l">D V8 expert</td><td>96.7</td><td>87.3</td><td>79.3</td><td>73.3</td><td>70.7</td><td>8.7</td><td>11.3</td></tr>
+</tbody></table></div>
+<p><b>Results.</b> Table II and Fig. 6 give the results. C beats B by 21.3 percentage points. Paired by scene, C wins 40, loses 8 and ties 102 (exact McNemar <i>p</i> = 3.3&times;10<sup>&minus;6</sup>). The Wilson 95% interval for C is 52.7&ndash;68.1%. The gain comes mainly from placement: drops fall from 22.7% to 9.3%. Knocks rise slightly, from 13.3% to 16.7%, so we do not claim a safety improvement. Rerunning all 600 episodes reproduced every outcome exactly.</p>
+<div class="tab"><div class="tcap">Table III<br>Ablations on development scenes (full-task success)</div>
+<table><thead><tr><th class="l">Variant</th><th>n</th><th>Success</th></tr></thead><tbody>
+<tr><td class="l">B, dwell 40, zero residual (fair control)</td><td>20</td><td>0.60</td></tr>
+<tr><td class="l">Joint-space residual, place phases</td><td>20</td><td>0.60</td></tr>
+<tr><td class="l">Joint residual, grasp + place phases</td><td>20</td><td>0.00&ndash;0.05</td></tr>
+<tr><td class="l">Target residual active during travel</td><td>20</td><td>0.60</td></tr>
+<tr><td class="l">Hand-written sensor probe, dwell + hover</td><td>20</td><td>0.75</td></tr>
+<tr><td class="l">C: ACT r1 / v5 / v7 (B: 37 / 37 / 32)</td><td>80</td><td>58 / 54 / 55</td></tr>
+<tr><td class="l">C with ACT replaced by &ldquo;hold position&rdquo;</td><td>80</td><td>14 (vs 58)</td></tr>
+<tr><td class="l">Stress: C, half wrist frames dropped + 3 mm bias</td><td>32</td><td>16 (vs 20; B 9)</td></tr>
+</tbody></table></div>
+<p><b>Ablations</b> (Table III). Dwell alone gives no gain, so C's gain comes from the sensor-driven correction. A residual with no extra information learns nothing useful. Correcting while the arm is still travelling reads &ldquo;not yet arrived&rdquo; as an offset and saturates. Replacing ACT with a hold policy collapses C from 58 to 14 of 80 development scenes, so the learned base matters.</p>
+
+<h2>VI. Limitations</h2>
+<ul>
+<li>The residual-PPO gain is measured only in simulation. The trained C policy has not completed a real stack, and the real stack in Fig. 3 used the pipeline without the residual.</li>
+<li>In simulation, the wrist offset is synthesized from simulator state, with noise and occlusion fitted on real logs. It therefore has a privileged origin.</li>
+<li>The PPO was trained in a one-step surrogate environment, not end-to-end on the full MuJoCo return.</li>
+<li>Most of the A&rarr;C improvement comes from the explicit IK skills, not from learning. C (60.7%) misses the 70% target and remains below the scripted expert (70.7%). Knocks are the largest remaining failure mode.</li>
+<li>On the real robot, 2 of 16 trials stacked; in both the retreat stalled and the top cube was rotated.</li>
+</ul>
+
+<h2>VII. Conclusion</h2>
+<p>A learned ACT base, narrow IK skills and a wrist visual servo were enough to stack cubes on a real low-cost arm after 16 instrumented trials. We then restricted RL to a small action (a 2-D target offset), a short window (the hover) and an informative observation (the wrist offset). Under that restriction, residual PPO gave a large and statistically clear gain in simulation, where joint-space and always-on residuals did not. The next step is to measure the residual on the real robot with its own success rate.</p>
+
+<h2>References</h2>
+<ol class="ref">
+<li>T. Z. Zhao, V. Kumar, S. Levine, C. Finn, &ldquo;Learning fine-grained bimanual manipulation with low-cost hardware,&rdquo; in <i>Proc. RSS</i>, 2023.</li>
+<li>J. Schulman, F. Wolski, P. Dhariwal, A. Radford, O. Klimov, &ldquo;Proximal policy optimization algorithms,&rdquo; arXiv:1707.06347, 2017.</li>
+<li>E. Todorov, T. Erez, Y. Tassa, &ldquo;MuJoCo: A physics engine for model-based control,&rdquo; in <i>Proc. IROS</i>, 2012.</li>
+<li>T. Johannink <i>et al.</i>, &ldquo;Residual reinforcement learning for robot control,&rdquo; in <i>Proc. ICRA</i>, 2019.</li>
+<li>T. Silver, K. Allen, J. Tenenbaum, L. Kaelbling, &ldquo;Residual policy learning,&rdquo; arXiv:1812.06298, 2018.</li>
+<li>S. R. Buss, &ldquo;Introduction to inverse kinematics with Jacobian transpose, pseudoinverse and damped least squares methods,&rdquo; Univ. of California, San Diego, Tech. Rep., 2004.</li>
+<li>S. Garrido-Jurado, R. Mu&ntilde;oz-Salinas, F. J. Madrid-Cuevas, M. J. Mar&iacute;n-Jim&eacute;nez, &ldquo;Automatic generation and detection of highly reliable fiducial markers under occlusion,&rdquo; <i>Pattern Recognition</i>, vol. 47, no. 6, 2014.</li>
+<li>A. Raffin <i>et al.</i>, &ldquo;Stable-Baselines3: Reliable reinforcement learning implementations,&rdquo; <i>JMLR</i>, vol. 22, 2021.</li>
+<li>R. Cadene <i>et al.</i>, &ldquo;LeRobot: State-of-the-art machine learning for real-world robotics in PyTorch,&rdquo; GitHub, 2024.</li>
+</ol>
+</div></div>
+</body></html>
