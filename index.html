@@ -69,7 +69,7 @@ footer { border-top:1px solid var(--line); padding:24px; text-align:center; colo
 <nav><div class="in">
 <span class="brand">Haowen Zheng · Robot Learning</span>
 <a href="#directions">Directions</a><a href="#agent">Agent-driven</a><a href="#video">ACT + RL</a><a href="#pipeline">Pipeline</a><a href="#data">Data</a><a href="#sim">Simulation</a><a href="#method">Method</a><a href="#process">Process</a><a href="#real">Real robot</a><a href="#results">Results</a><a href="#reproduce">Reproduce</a><a href="#limits">Limitations</a>
-</div></nav>
+<a href="https://github.com/howie556/lekiwi-act-residual-rl" style="font-weight:600">Code ↗</a></div></nav>
 
 <header>
 <div class="eyebrow">Robot learning · Embodied AI · Imitation learning · Residual RL · Real-to-Sim-to-Real</div>
@@ -81,7 +81,8 @@ footer { border-top:1px solid var(--line); padding:24px; text-align:center; colo
 <a class="btn primary" href="#video">Featured: ACT + Selective RL</a>
 <a class="btn" href="#agent">Agent-driven robot learning</a>
 <a class="btn" href="assets/report.pdf">Report (PDF)</a>
-<a class="btn" href="https://github.com/howie556/lekiwi-robot-learning">Code on GitHub</a>
+<a class="btn" href="https://github.com/howie556/lekiwi-act-residual-rl">Code repository</a>
+<a class="btn" href="https://github.com/howie556/lekiwi-act-residual-rl/releases">Model weights</a>
 </div>
 </header>
 
@@ -103,6 +104,16 @@ footer { border-top:1px solid var(--line); padding:24px; text-align:center; colo
 <div class="card"><h4>Tool-based agent interface</h4><p>Inspired by RoboSkills, the agent gets separate tools for perception, base motion, arm IK and outcome checks. It chooses the tool path, wrist roll and jaw opening, and IK computes the joint targets.</p></div>
 <div class="card"><h4>Verified lift and carry</h4><p>The lift is confirmed with wrist video and encoder feedback, and the agent stops if it is unclear whether the cube is held. A run succeeds when the cube returns to the arm's home pose and is still verified in hand.</p></div>
 </div>
+<div class="grid g3">
+<figure><video controls preload="metadata" playsinline poster="assets/team/pickup-poster.png"><source src="assets/team/pickup-full.mp4" type="video/mp4"></video><figcaption>Full hardware run: the agent aligns, grasps, lifts and carries the cube.</figcaption></figure>
+<figure><video controls preload="metadata" playsinline poster="assets/team/two-camera-poster.jpg"><source src="assets/team/two-camera-replay.mp4" type="video/mp4"></video><figcaption>Two-camera replay: front and wrist views beside the planned and measured paths.</figcaption></figure>
+<figure><video controls preload="metadata" playsinline poster="assets/team/replay-poster.png"><source src="assets/team/trajectory.mp4" type="video/mp4"></video><figcaption>3-D gripper path reconstructed from the joint encoders.</figcaption></figure>
+</div>
+<div class="grid g3">
+<figure><img src="assets/team/align.png" alt="Bring the cube into reach"><figcaption>Bring it into reach: read the tag, move the base, re-check.</figcaption></figure>
+<figure><img src="assets/team/approach.png" alt="Plan the 3-D approach"><figcaption>Plan the 3-D approach: tool path, wrist roll and jaw opening, then IK.</figcaption></figure>
+<figure><img src="assets/team/lift.png" alt="Verify the lift"><figcaption>Verify the lift and carry using wrist video and encoder feedback.</figcaption></figure>
+</div>
 <h3>Learning experiments on the same platform</h3>
 <ul class="tight">
 <li><b>Reward-weighted ACT:</b> ACT predicts chunks of ten tool waypoints (XYZ, wrist roll, jaw opening). Recorded rewards weight the waypoint errors. A live preview proposed paths from real camera observations, with zero motor writes.</li>
@@ -116,7 +127,7 @@ footer { border-top:1px solid var(--line); padding:24px; text-align:center; colo
 <tr><td>Placement evaluation (reported separately): PPO / SAC / ACT + IK + AI agent</td><td>12/18 · 11/18 · 18/18</td></tr>
 <tr><td>PPO + SAC training time (combined)</td><td>51 h 36 min</td></tr>
 </tbody></table>
-<p class="muted">Media for this direction (full hardware run, two-camera replay, 3-D trajectory reconstruction) are on the <a href="https://sudamankatti.github.io/learning-on-the-robot/#demos">original project page</a>. <b>What carried into Direction 2:</b> agent-guided pickups worked when IK did the precise positioning and the result was checked with sensors. Direction 2 asks whether learned policies (ACT and residual RL) can take on more of that role, measured with paired statistics.</p>
+<p class="muted">Media and results in this section come from the team project <a href="https://sudamankatti.github.io/learning-on-the-robot/">&ldquo;Learning on the Robot&rdquo;</a> (S. Katti, H. Zheng, Hongtian). They are reproduced here with the permission of the co-authors. <b>What carried into Direction 2:</b> agent-guided pickups worked when IK did the precise positioning and the result was checked with sensors. Direction 2 asks whether learned policies (ACT and residual RL) can take on more of that role, measured with paired statistics.</p>
 </section>
 
 <div class="eyebrow" style="margin-top:48px">Direction 2 · Independent follow-up research · Featured</div>
@@ -292,31 +303,32 @@ Your browser cannot play this video. <a href="assets/real_stacking_h264.mp4">Dow
 
 <section id="reproduce">
 <div class="eyebrow">Reproducibility</div>
-<h2>Code, weights and evaluation</h2>
+<h2>Code, weights and reproduction</h2>
+<p>All research code lives in a separate repository, <a href="https://github.com/howie556/lekiwi-act-residual-rl"><b>howie556/lekiwi-act-residual-rl</b></a>. It contains:</p>
+<ul class="tight">
+<li>the calibrated MuJoCo environment, policies, skills and residual wrapper;</li>
+<li>ACT and residual-RL training, plus the frozen paired-test harness;</li>
+<li>teleoperation capture and the guarded real-robot deployment runner;</li>
+<li>the data splits, per-episode results and installation instructions.</li>
+</ul>
 <div class="grid g2">
 <div class="card"><h4>Released</h4><p>
 <ul class="tight">
-<li>Source code: environment, policies, skills, residual wrapper, training and paired evaluation.</li>
-<li>The frozen evaluation harness and protocol.</li>
-<li>Per-arm test metrics.</li>
-<li>Final residual PPO weights, with SHA-256 checksums.</li>
-<li>Report and figure scripts.</li>
-</ul>
-</p></div>
-<div class="card"><h4>Not released</h4><p>
+<li>Code, configs, data splits, per-episode test records (MIT; third-party files keep their licenses).</li>
+<li>Residual PPO policy (57 KB) in the repository.</li>
+<li>ACT-GC checkpoint (206 MB) as a <a href="https://github.com/howie556/lekiwi-act-residual-rl/releases">GitHub Release</a> asset, with SHA-256 checksums.</li>
+<li>LeKiwi course simulator model (GPL-3.0) and SO-101 model (Apache-2.0).</li>
+</ul></p></div>
+<div class="card"><h4>Not yet released</h4><p>
 <ul class="tight">
-<li>Raw real recordings.</li>
-<li>ACT-GC weights (206 MB, over GitHub's file limit; SHA-256 published).</li>
-<li>The course-provided MuJoCo scene builder.</li>
+<li>Raw real recordings (about 45 GB of images). They are pending a privacy review; a curated subset is planned for Hugging Face.</li>
 </ul>
-The code documents the method, but a fresh clone cannot run the full pipeline.</p></div>
+Re-running four test scenes from a fresh copy of the code reproduced the published per-episode records exactly (steps, final errors, outcome).</p></div>
 </div>
-<pre><code># evaluation conditions (CPU, offline)
-$env:STAGE08_ADAPT = "pose,gripper,visual,camera,servo,jaw,recorder,estimator"
-$env:STAGE08_LEFT_SOURCE = "1"; $env:STAGE08_ACT_QUERY = "50"
-$env:STAGE08_SPEED_SCALE = "0.5"; $env:STAGE08_ACT_LATENCY_STEPS = "13"
-python -m stage08.evaluate --split dev --base "act_assist:&lt;path&gt;/act_gc_r1@4000" `
-  --policies base zero weights/residual_ppo_C.zip --residual-mode cart --query-every 50 --out outputs/dev</code></pre>
+<pre><code>git clone https://github.com/howie556/lekiwi-act-residual-rl.git
+pip install -r requirements.txt
+# download act_gc_r1_4000.zip from the Release page, unzip to checkpoints/
+python scripts/reproduce_final_test.py --act checkpoints/act_gc_r1_4000 --seeds 5</code></pre>
 </section>
 
 <section id="limits">
@@ -339,10 +351,10 @@ python -m stage08.evaluate --split dev --base "act_assist:&lt;path&gt;/act_gc_r1
 <li><b>ACT:</b> T. Z. Zhao, V. Kumar, S. Levine, C. Finn, &ldquo;Learning Fine-Grained Bimanual Manipulation with Low-Cost Hardware,&rdquo; RSS 2023. The network implementation is from <a href="https://github.com/huggingface/lerobot">Hugging Face LeRobot</a> (Apache-2.0).</li>
 <li><b>PPO:</b> <a href="https://github.com/DLR-RM/stable-baselines3">Stable-Baselines3</a> (MIT). Physics: <a href="https://github.com/google-deepmind/mujoco">MuJoCo</a> (Apache-2.0). Markers: ArUco in OpenCV.</li>
 <li><b>Hardware:</b> SO-101 / SO-ARM100 arm by <a href="https://github.com/TheRobotStudio/SO-ARM100">TheRobotStudio</a>; LeKiwi base by <a href="https://github.com/SIGRobotics-UIUC/LeKiwi">SIGRobotics-UIUC</a>. The MuJoCo scene builder comes from the ROB-GY 6003 course materials.</li>
-<li><b>Direction 1</b> is a collaborative ROB-GY 6003 team project (S. Katti, H. Zheng, Hongtian). Its description and results are summarized from <a href="https://sudamankatti.github.io/learning-on-the-robot/">the original project page</a>, and its source repository is not modified. The agent interface was inspired by RoboSkills.</li>
+<li><b>Direction 1</b> is a collaborative ROB-GY 6003 team project (S. Katti, H. Zheng, Hongtian). Its description, results and media come from <a href="https://sudamankatti.github.io/learning-on-the-robot/">the original project page</a> and are reproduced with the co-authors' permission, and its source repository is not modified. The agent interface was inspired by RoboSkills.</li>
 </ul>
 </section>
 </main>
-<footer>Haowen Zheng · NYU Tandon School of Engineering · <a href="https://github.com/howie556/lekiwi-robot-learning">github.com/howie556/lekiwi-robot-learning</a></footer>
+<footer>Haowen Zheng · NYU Tandon School of Engineering · Site: <a href="https://github.com/howie556/lekiwi-robot-learning">lekiwi-robot-learning</a> · Code: <a href="https://github.com/howie556/lekiwi-act-residual-rl">lekiwi-act-residual-rl</a></footer>
 </body>
 </html>
