@@ -4,12 +4,13 @@
 
 **Project page:** https://howie556.github.io/lekiwi-robot-learning/ ·
 **Report (4-page IEEE format):** [`report/report.pdf`](report/report.pdf) ·
-**Real-robot video:** [`docs/assets/real_stacking_h264.mp4`](docs/assets/real_stacking_h264.mp4)
+**Real-robot video:** [`docs/assets/real_stacking_h264.mp4`](docs/assets/real_stacking_h264.mp4) ·
+**Code:** [lekiwi-act-residual-rl](https://github.com/howie556/lekiwi-act-residual-rl)
 
 This repository covers two research directions on the same SO-101 / LeKiwi platform:
 
-1. **Agent-Driven Robot Learning (collaborative):** a ROB-GY 6003 team project with S. Katti and Hongtian, in which I contributed to the AI-agent-driven robot learning component. The project page includes a summary, and the original site is [here](https://sudamankatti.github.io/learning-on-the-robot/).
-2. **ACT + Selective Residual RL (independent follow-up, the focus of this repository):** described below.
+1. **Agent-Driven Robot Learning (collaborative):** a ROB-GY 6003 team project with S. Katti and Hongtian, in which I contributed to the AI-agent-driven robot learning component. The project page summarises it with the team's media, which is reproduced with the co-authors' permission. The original site is [here](https://sudamankatti.github.io/learning-on-the-robot/).
+2. **ACT + Selective Residual RL (independent follow-up, the featured direction):** described below; code in [lekiwi-act-residual-rl](https://github.com/howie556/lekiwi-act-residual-rl).
 
 Direction 2 is a two-cube stacking system for a low-cost SO-101 arm on a LeKiwi base, built with a Real-to-Sim-to-Real workflow:
 
@@ -35,39 +36,19 @@ Real-robot results and simulation results are reported separately. The residual-
 - The residual PPO was trained in a one-step surrogate environment.
 - Its wrist-offset input is synthesized from simulator state, with noise and occlusion fitted on real logs.
 
-## Repository layout
+## Code
+
+**All research code, training scripts, the simulator, the deployment interface and the reproduction
+instructions are in [howie556/lekiwi-act-residual-rl](https://github.com/howie556/lekiwi-act-residual-rl).** Model weights are in its
+[Releases](https://github.com/howie556/lekiwi-act-residual-rl/releases).
+
+This repository holds the project website and the written material:
 
 | Path | Contents |
 |---|---|
-| `stage08/` | Main source code. `stack_env.py` is the calibrated MuJoCo stacking environment, with FK/IK. `policies.py` holds ACT-GC, the gated IK skills, the wrist servo, regrasp and the scripted experts. `residual.py` is the selective residual wrapper. `train.py` and `train_act_selective.py` are training scripts. `evaluate.py` is the paired evaluator. `deploy_adapter.py` is the real-robot adapter. |
-| `evaluation/` | Frozen evaluation harness: paired four-arm runs, success judge, surrogate PPO, stress tests. `protocol.json` holds the selection protocol fixed before testing. |
-| `configs/` | ACT-GC training config and pinned package versions. |
-| `results/` | Held-out test metrics (`test_metrics.csv`) and development-set comparisons (`dev80.csv`). |
-| `weights/` | Final residual PPO policy (`residual_ppo_C.zip`, 57 KB) and the SHA-256 checksums of all final weights. |
-| `report/` | Report PDF and HTML source, figures, and the scripts that generate figures and video. |
-| `docs/` | GitHub Pages project site. |
-
-## Reproduction
-
-Pinned versions are in `configs/versions.txt`: Python 3.12, torch 2.7.1, lerobot 0.6.1, mujoco 3.15, stable-baselines3 2.7.1. Evaluation runs offline on the CPU. The conditions are:
-
-```powershell
-$env:CUDA_VISIBLE_DEVICES = "-1"
-$env:STAGE08_ADAPT = "pose,gripper,visual,camera,servo,jaw,recorder,estimator"
-$env:STAGE08_LEFT_SOURCE = "1"; $env:STAGE08_ACT_QUERY = "50"
-$env:STAGE08_SPEED_SCALE = "0.5"; $env:STAGE08_ACT_LATENCY_STEPS = "13"
-python -m stage08.evaluate --split dev --base "act_assist:<path>/act_gc_r1@4000" --policies base zero weights/residual_ppo_C.zip --residual-mode cart --query-every 50 --out outputs/dev
-```
-
-**Not included in this repository:**
-
-| Item | Why it is not here |
-|---|---|
-| Raw real-robot recordings | Images and encoder logs, too large to publish. |
-| ACT-GC weights | 206 MB, over GitHub's 100 MB file limit. Its SHA-256 is in `weights/SHA256SUMS.txt`. |
-| LeKiwi / SO-101 MuJoCo scene builder | Comes from the ROB-GY 6003 course materials, so it is not redistributed here. |
-
-The scripts therefore document the method, and the full pipeline is not runnable from a fresh clone. Several scripts still contain the original local paths (`D:/RL-Practice/...`).
+| `docs/` | GitHub Pages site (two research directions, method, results, real-robot video, team-project media) |
+| `report/` | 4-page IEEE-format report (PDF and HTML source), figures and the scripts that generate the figures and video |
+| `results/` | Summary metrics of the held-out simulation test (`test_metrics.csv`) and development comparisons (`dev80.csv`) |
 
 ## Sources and attribution
 
