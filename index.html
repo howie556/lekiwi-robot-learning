@@ -134,23 +134,24 @@ footer { border-top:1px solid var(--line); padding:24px; text-align:center; colo
 <h2 style="font-size:30px;margin:6px 0 4px">ACT + Selective Residual Reinforcement Learning</h2>
 <p class="muted">Two-cube stacking, end to end: from teleoperation data and simulator calibration to residual RL and real-robot deployment.</p>
 <div class="grid g4" style="margin-top:8px">
-<div class="stat"><div class="n">2 / 16</div><div class="l"><span class="tag real">REAL</span>autonomous stacks in logged real trials (development runs, not a success rate)</div></div>
+<div class="stat"><div class="n">6</div><div class="l"><span class="tag real">REAL</span>autonomous stacks over two sessions, one with the residual PPO in the control loop</div></div>
 <div class="stat"><div class="n">39.3% → 60.7%</div><div class="l"><span class="tag sim">SIM</span>ACT + IK vs. + selective residual PPO, 150 held-out scenes</div></div>
 <div class="stat"><div class="n">p = 3.3e-6</div><div class="l"><span class="tag sim">SIM</span>paired McNemar test, C vs. B: 40 wins / 8 losses</div></div>
 <div class="stat"><div class="n">22.7% → 9.3%</div><div class="l"><span class="tag sim">SIM</span>cube drop rate, B vs. C</div></div>
 </div>
-<div class="callout"><b>How to read the results.</b> Items marked <span class="tag real">REAL</span> were run on the physical robot. Items marked <span class="tag sim">SIM</span> come from the calibrated MuJoCo simulator. The residual-RL policy has <b>not</b> yet been validated on the real robot. Both real stacks shown below used ACT and the IK skills, without the RL residual.</div>
+<div class="callout"><b>How to read the results.</b> Items marked <span class="tag real">REAL</span> were run on the physical robot. Items marked <span class="tag sim">SIM</span> come from the calibrated MuJoCo simulator. On Dec 18 the robot stacked with a residual PPO policy in the control loop (the IK-target residual); the 60.7% simulation result is for residual C, which runs on the real robot in shadow mode. Real results are reported as counts, not success rates.</div>
 
 <section id="video">
 <div class="eyebrow">Demonstration</div>
 <h2><span class="tag real">REAL</span>Real-robot autonomous stacking</h2>
 <figure>
-<video controls preload="metadata" playsinline poster="assets/fig3_real_frames.png">
-<source src="assets/real_stacking_h264.mp4" type="video/mp4">
-Your browser cannot play this video. <a href="assets/real_stacking_h264.mp4">Download the MP4</a>.
+<video controls preload="metadata" playsinline poster="assets/fig7_real_residual.png">
+<source src="assets/real_stacking_v2_h264.mp4" type="video/mp4">
+Your browser cannot play this video. <a href="assets/real_stacking_v2_h264.mp4">Download the MP4</a>.
 </video>
-<figcaption>Trial 14, the first autonomous stack, and trial 15, the second stack, which included an automatic regrasp after an empty first grasp. Annotations show the active phase. Approach segments run at 2&times; speed. Known issues are labelled in the video: the top cube is rotated about 30&deg; (estimated from video), and the retreat did not rise. H.264 MP4, 92 s.</figcaption>
+<figcaption>Dec 16: trial 14 (first autonomous stack) and trial 15 (stack after an automatic regrasp). Dec 18: a real run with the residual PPO in the loop; the panel shows the active phase, the residual output from the run log and the robot&rsquo;s wrist camera. Marked segments run at 2&times; speed. H.264 MP4, 124 s.</figcaption>
 </figure>
+<figure><img src="assets/fig7_real_residual.png" alt="Real run with the residual PPO in the loop and its residual output"><figcaption>Dec 18 real run R-2 with the residual PPO in the loop. It is active only during carry and placement (shaded) and shifted the place target by +1.6 mm on average in y (max 2.6 mm) and up to 1.7&deg; in roll. In the same session the pipeline stacked three more times without the residual, and a vision-verified base approach parked the robot within grasp range before one of those stacks.</figcaption></figure>
 <figure><img src="assets/fig3_real_frames.png" alt="Front and wrist camera frames of real trial 14"><figcaption>Real trial 14, front camera (top) and wrist camera (bottom), at six phases. The ArUco markers on every cube face drive the wrist visual servo.</figcaption></figure>
 </section>
 
@@ -335,11 +336,11 @@ python scripts/reproduce_final_test.py --act checkpoints/act_gc_r1_4000 --seeds 
 <div class="eyebrow">Honest scope</div>
 <h2>Limitations</h2>
 <ul class="tight">
-<li>The residual-PPO gain is a <b>simulation</b> result. The trained residual has not completed a real stack, and the one real test with the residual (trial 15b) ended with a serial write timeout.</li>
+<li>The 60.7% residual-C gain is a <b>simulation</b> result; on the real robot C runs in shadow mode. The residual used in the real loop is the earlier IK-target variant, with one real stack so far.</li>
 <li>In simulation, the wrist offset is synthesized from simulator state, with noise and occlusion fitted on real logs. It therefore has a privileged origin.</li>
 <li>The PPO was trained in a one-step surrogate environment, not end-to-end on the full task return.</li>
 <li>Most of the improvement from A to C comes from the explicit IK skills. C (60.7%) misses the 70% target and stays below the scripted expert (70.7%). Knocks are now the largest remaining failure mode.</li>
-<li>On the real robot, 2 of 16 development trials stacked. In both, the top cube was visibly rotated and the retreat stalled.</li>
+<li>Real stacks: 2 of 16 development trials (Dec 16) and 4 of 8 validation runs (Dec 18). Failed runs traced to cube spacing and the arm start pose, which are now checked before each run.</li>
 </ul>
 </section>
 
