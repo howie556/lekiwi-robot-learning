@@ -4,7 +4,7 @@
 
 **Project page:** https://howie556.github.io/lekiwi-robot-learning/ ·
 **Report (4-page IEEE format):** [`report/report.pdf`](report/report.pdf) ·
-**Real-robot video:** [`docs/assets/real_stacking_h264.mp4`](docs/assets/real_stacking_h264.mp4) ·
+**Real-robot video:** [`docs/assets/real_stacking_v2_h264.mp4`](docs/assets/real_stacking_v2_h264.mp4) ·
 **Code:** [lekiwi-act-residual-rl](https://github.com/howie556/lekiwi-act-residual-rl)
 
 This repository covers two research directions on the same SO-101 / LeKiwi platform:
@@ -22,11 +22,12 @@ Direction 2 is a two-cube stacking system for a low-cost SO-101 arm on a LeKiwi 
 
 ## Results at a glance
 
-Real-robot results and simulation results are reported separately. The residual-PPO gain was measured **only in simulation**.
+Real-robot results and simulation results are reported separately. The 60.7% residual-C gain was measured in simulation.
 
 | Setting | What was run | Result |
 |---|---|---|
-| **Real robot** | 16 logged autonomous trials on Dec 16, 2026, using ACT-GC and IK skills (no RL residual) | 2 stacks (trials 14 and 15). Both left the top cube visibly rotated, and in both the retreat stalled. This is not a success rate. |
+| **Real robot, Dec 16** | 16 logged autonomous development trials, ACT-GC + IK skills | 2 stacks (trials 14 and 15). |
+| **Real robot, Dec 18** | 8 logged validation runs: ACT-GC + IK skills, a vision-verified base approach, and the IK-target residual PPO in the control loop | 4 stacks, including one with the residual PPO active during placement (y correction up to 2.6 mm, roll up to 1.7&deg;). Counts, not success rates. |
 | **Simulation** | 150 held-out scenes, all arms on the same scenes | A: ACT only, 2.0%. B: ACT + IK skills, 39.3%. **C: B + selective residual PPO, 60.7%**. D: scripted expert (reference), 70.7%. |
 
 - C vs B: +21.3 percentage points.

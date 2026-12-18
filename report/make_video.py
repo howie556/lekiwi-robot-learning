@@ -4,7 +4,7 @@ import os
 import cv2, numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
-SRC = 'D:/xwechat_files/wxid_xqsh7ir5w6wv32_5f98/temp/RWTemp/2026-12/9e20f478899dc29eb19741386f9343c8/'
+SRC = os.environ.get('PHONE_VIDEO_DIR', '.') + '/'   # folder with the two phone recordings
 V1, V2 = SRC + '65439ecff44811f9ea4ad30572f8e458.mp4', SRC + '77ab40498953ee2e1381996875915252.mp4'
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'video'); os.makedirs(OUT, exist_ok=True)
 W, H, FPS = 1280, 720, 30
